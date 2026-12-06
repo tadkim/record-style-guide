@@ -270,6 +270,13 @@ a{color:var(--lav-ink)}
 .wktodo li{position:relative;padding:4px 0 4px 16px;font-size:13px;line-height:1.5;color:var(--ink)}
 .wktodo li::before{content:"";position:absolute;left:2px;top:10px;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--brn)}
 .wkother li button{grid-template-columns:auto minmax(0,1fr) auto}
+
+.mgrp{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--brn);padding:14px 8px 6px;border-bottom:1.5px solid var(--brn);margin-bottom:4px;list-style:none}
+.mgrp:first-child{padding-top:2px}
+.item{grid-template-columns:40px minmax(0,1fr)}
+.item .d{display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:1px}
+.item .d b{font-family:var(--mono);font-size:20px;font-weight:500;line-height:1}
+.item .d span{font-size:12px;color:var(--muted)}
 </style>
 
 <div class="wrap">
@@ -318,9 +325,12 @@ function renderList(){
   const l = filtered();
   if (!recs.length){ $("#list").innerHTML = '<li class="empty">아직 기록이 없어요.<br>위의 "+ 새 기록"으로 첫 녹음을 넣어 보세요.</li>'; return; }
   if (!l.length){ $("#list").innerHTML = '<li class="empty">조건에 맞는 기록이 없어요.</li>'; return; }
+  let lastM = "";
   $("#list").innerHTML = l.map(r => { const d = pd(r.date);
-    return `<li class="item" tabindex="0" data-id="${esc(r.id)}" aria-current="${r.id===openId}">
-      <div class="d"><b>${d.getDate()}</b><span>${d.getFullYear()!==new Date().getFullYear()?String(d.getFullYear()).slice(2)+"년 ":""}${d.getMonth()+1}월</span></div>
+    const mk = `${d.getFullYear()}. ${String(d.getMonth()+1).padStart(2,"0")}`;
+    const head = mk !== lastM ? `<li class="mgrp" aria-hidden="true">${mk}</li>` : ""; lastM = mk;
+    return head + `<li class="item" tabindex="0" data-id="${esc(r.id)}" aria-current="${r.id===openId}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${esc(r.title||"제목 없음")}">
+      <div class="d"><b>${String(d.getDate()).padStart(2,"0")}</b><span>${WD[d.getDay()]}</span></div>
       <div><div class="it">${esc(r.title || "제목 없음")}</div><div class="im"><span class="tag k-${esc(KINDS.includes(r.kind)?r.kind:"기타")}">${esc(r.kind||"기타")}</span>${r.place?`<span>${esc(r.place)}</span>`:""}${r.by?`<span>· ${esc(r.by)} 녹음</span>`:""}</div></div></li>`; }).join("");
 }
 function open(id){ openId = id; editing = null; try { history.replaceState(null, "", id ? "#" + id : location.pathname); } catch(e){} document.body.classList.toggle("reading", !!id); renderList(); renderDoc(); window.scrollTo({top:0}); }
