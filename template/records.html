@@ -252,6 +252,24 @@ a{color:var(--lav-ink)}
 .mpop li.cur .md,.mpop li.cur .mtit{color:var(--ink)}
 .mpop li.cur b{background:var(--lime);padding:0 4px}
 .mpop .mn{margin:10px 0 8px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+
+.mchip.wk{background:var(--card);border-style:dashed}
+.mchip.wk:hover,.mchip.wk[aria-expanded="true"]{background:var(--pri-soft);border-style:solid}
+.wkpop .mbig{font-size:26px}
+.wkrec{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin:10px 0 4px;padding:8px 0;border-top:1.5px solid var(--brn);border-bottom:1px solid var(--line);cursor:pointer}
+.wkrec span{font-size:14px;font-weight:600;color:var(--ink)}
+.wkrec i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--lav-ink);white-space:nowrap}
+.wkrec:hover span{text-decoration:underline}
+.wkrec:focus-visible{outline:2px solid var(--brn)}
+.wksub{margin:10px 0 4px;font-size:12px;font-weight:600;color:var(--brn)}
+.wkpop ul{border-top:0}
+.wkfacts li{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
+.wkfacts .fk{font-size:13px;color:var(--sub)}
+.wkfacts b{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink)}
+.wkfacts small{font-weight:400;color:var(--muted);margin-left:2px}
+.wktodo li{position:relative;padding:4px 0 4px 16px;font-size:13px;line-height:1.5;color:var(--ink)}
+.wktodo li::before{content:"";position:absolute;left:2px;top:10px;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--brn)}
+.wkother li button{grid-template-columns:auto minmax(0,1fr) auto}
 </style>
 
 <div class="wrap">
@@ -313,14 +331,16 @@ $("#list").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.
 /* 수치 칩: 두 번 이상 나오는 측정값을 둥근 칩으로, 누르면 날짜별 값 */
 /* CONFIG: 수치 칩. 기록 전체에서 두 번 이상 나온 항목만 칩이 돼요.
    k: 고유 키, name: 표시 이름, unit: 단위, re: "이름 + 숫자" 정규식(전역 g), val: 숫자값, show: 표시 문자열 */
+/* week:true 인 항목은 "시점 칩"이에요. 그래프를 그리지 않고, 누르면 그 시점 기록의 지표·할 일·다른 시점 목록을 보여줘요.
+   예: {k:"wk", name:"회차", unit:"", week:true, re:/(\d{1,2})회차/g, val:m=>+m[1], show:m=>`${m[1]}회차`} */
 const METRICS = [
   {k:"wt",   name:"체중",   unit:"kg",  re:/체중[\s:：]*(?:약\s*)?(\d+(?:\.\d+)?)\s*kg/g, val:m=>+m[1], show:m=>m[1]},
   {k:"bp",   name:"수축기 혈압", unit:"mmHg", re:/혈압[\s:：]*(\d{2,3})\s*\/\s*\d{2,3}/g, val:m=>+m[1], show:m=>m[1]},
   {k:"amt",  name:"금액",   unit:"만원", re:/(?:금액|보증금|비용)[\s:：]*(?:약\s*)?(\d[\d,]*)\s*만\s?원/g, val:m=>+m[1].replace(/,/g,""), show:m=>m[1]},
 ];
-let metricIdx = {};
+let metricIdx = {}, perRec = {};
 function buildMetrics(){
-  metricIdx = {};
+  metricIdx = {}; perRec = {};
   for (const M of METRICS){
     let count = 0; const byRec = [];
     for (const r of recs){
@@ -328,9 +348,9 @@ function buildMetrics(){
       for (const txt of [r.summary, r.transcript, r.todos]){
         for (const m of String(txt||"").matchAll(M.re)){ count++; if(!first) first = {v:M.val(m), s:M.show(m)}; }
       }
-      if (first) byRec.push({id:r.id, date:r.date, title:r.title, ...first});
+      if (first){ byRec.push({id:r.id, date:r.date, title:r.title, ...first}); (perRec[r.id] ||= []).push({M, s:first.s}); }
     }
-    if (count >= 2) metricIdx[M.k] = {M, pts: byRec.sort((a,b)=>a.date.localeCompare(b.date))};
+    if (count >= 2 || M.week) metricIdx[M.k] = {M, pts: byRec.sort((a,b)=>a.date.localeCompare(b.date))};
   }
 }
 function chipify(html){
@@ -340,13 +360,48 @@ function chipify(html){
       const {M} = metricIdx[k];
       part = part.replace(M.re, mt => `\u0000${k}\u0001${mt}\u0002`);
     }
-    return part.replace(/\u0000(\w+)\u0001([^\u0002]*)\u0002/g, (_,k,t) => `<button type="button" class="mchip" data-m="${k}" aria-expanded="false">${t}</button>`);
+    return part.replace(/\u0000(\w+)\u0001([^\u0002]*)\u0002/g, (_,k,t) => `<button type="button" class="mchip${metricIdx[k]&&metricIdx[k].M.week?" wk":""}" data-m="${k}" data-t="${t.replace(/"/g,"&quot;")}" aria-expanded="false">${t}</button>`);
   }).join("");
 }
 function hlc(t){ return chipify(hl(t)); }
+function placePop(pop, btn){
+  const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const left = Math.min(Math.max(8, r.left + r.width/2 - pw/2), innerWidth - pw - 8);
+  let top = r.bottom + 10, below = true; if (top + ph > innerHeight - 8 && r.top - ph - 10 > 8){ top = r.top - ph - 10; below = false; }
+  pop.style.left = (left + scrollX) + "px"; pop.style.top = (top + scrollY) + "px";
+  pop.classList.toggle("above", !below);
+  const c = pop.querySelector(".mcaret"); if (c) c.style.left = Math.min(Math.max(14, r.left + r.width/2 - left - 7), pw - 28) + "px";
+}
+function weekPop(btn){
+  const D = metricIdx[btn.dataset.m];
+  const norm = t => String(t).replace(/\s+/g,"");
+  const want = norm(btn.dataset.t);
+  const md = d => d.slice(5).replace("-", ".");
+  let hit = D.pts.find(p => norm(p.s) === want && p.id === openId) || D.pts.find(p => norm(p.s) === want);
+  const r = recs.find(x => x.id === (hit ? hit.id : openId));
+  const others = D.pts.filter(p => !hit || p.id !== hit.id);
+  const facts = r ? (perRec[r.id]||[]).filter(f => !f.M.week).map(f => `<li><span class="fk">${esc(f.M.name)}</span><b>${esc(f.s)}${f.M.unit?`<small>${esc(f.M.unit)}</small>`:""}</b></li>`).join("") : "";
+  const todos = r ? String(r.todos||"").split("\n").map(x => x.replace(/^[-•*\s]+/,"").trim()).filter(Boolean) : [];
+  const pop = document.createElement("div");
+  pop.className = "mpop wkpop"; pop.setAttribute("role","dialog"); pop.setAttribute("aria-label", btn.dataset.t+" 기록");
+  pop.innerHTML = `<button type="button" class="mx" aria-label="닫기">×</button>
+    <div class="mhead"><span class="mname">${esc(D.M.name)}</span><span class="mdate">${r?esc(md(r.date)):""}</span></div>
+    <p class="mbig">${esc(btn.dataset.t)}</p>
+    ${r ? `<button type="button" class="wkrec" data-open="${esc(r.id)}"><span>${esc(r.title||"제목 없음")}</span><i>${r.id===openId?"지금 보는 기록":"기록 열기 →"}</i></button>` : ""}
+    ${facts ? `<p class="wksub">이때 지표</p><ul class="wkfacts">${facts}</ul>` : ""}
+    ${todos.length ? `<p class="wksub">이때 할 일 · 들은 지시</p><ul class="wktodo">${todos.slice(0,6).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    ${others.length ? `<p class="wksub">다른 주차</p><ul class="wkother">${others.slice().reverse().map(p => `<li><button type="button" data-open="${esc(p.id)}"><span class="md">${esc(p.s)}</span><span class="mtit">${esc(p.title)}</span><span class="md">${esc(md(p.date))}</span></button></li>`).join("")}</ul>` : ""}
+    <i class="mcaret"></i>`;
+  pop.addEventListener("click", e => {
+    if (e.target.closest(".mx")){ closePop(); return; }
+    const o = e.target.closest("[data-open]"); if (o){ const id = o.dataset.open; closePop(); if (id !== openId) open(id); }
+  });
+  return pop;
+}
 function metricPop(btn){
   closePop();
   const D = metricIdx[btn.dataset.m]; if (!D) return;
+  if (D.M.week){ const pop = weekPop(btn); document.body.appendChild(pop); placePop(pop, btn); btn.setAttribute("aria-expanded","true"); return; }
   const {M, pts} = D;
   const md = d => d.slice(5).replace("-", ".");
   const u = M.unit ? ` ${M.unit}` : "";
@@ -358,7 +413,7 @@ function metricPop(btn){
   function head(i){
     const p = pts[i], prev = pts[i-1];
     let delta = "";
-    if (prev && M.k !== "ga"){ const d = p.v - prev.v; delta = `<span class="mdelta">${d>0?"+":d<0?"−":"±"}${esc(fmt(Math.abs(d)))} / ${esc(md(prev.date))}</span>`; }
+    if (prev){ const d = p.v - prev.v; delta = `<span class="mdelta">${d>0?"+":d<0?"−":"±"}${esc(fmt(Math.abs(d)))} / ${esc(md(prev.date))}</span>`; }
     return `<div class="mhead"><span class="mname">${esc(M.name)}</span><span class="mdate">${esc(md(p.date))}</span></div><p class="mbig">${esc(p.s)}<small>${esc(M.unit)}</small>${delta}</p>`;
   }
   function chart(i){
