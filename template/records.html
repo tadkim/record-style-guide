@@ -1,10 +1,10 @@
 <title>대화 기록</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* VOICE everyday, shared notebook for two parents
+/* VOICE everyday, shared notebook
    IDEA a ring-bound visit log: dated entries on the left, the open page on the right
    PICTURE the open record itself: summary, next steps, full transcript
-   COLOUR Toss grey ground, white sheets, one blue, category tints
+   COLOUR see THEME block below (light only)
    TYPE Pretendard throughout
    LAYOUT laptop: list 360px + open record; phone: list, then record with back */
 @font-face{font-family:'Pretendard Variable';font-weight:45 920;font-style:normal;font-display:swap;src:url(fonts/PretendardVariable.woff2) format('woff2-variations'),url(fonts/PretendardVariable.woff2) format('woff2')}
@@ -94,7 +94,7 @@ body{background:var(--bg)}
 .card,.kpi{background:var(--card);border:1.5px solid var(--brn);border-radius:4px;box-shadow:none}
 .card-title,.sec h3{font-family:var(--mono);font-weight:600;letter-spacing:0;color:var(--brn)}
 .card-title small,.label,th,.ticks,.legend,.src,.status,.hint,.who,.dsub,.date,.d span,.mcol .n,.mcol .m,.list .d,.vrow .when,.step .when{font-family:var(--mono);letter-spacing:0}
-.num,.kpi .v,.d b,.dl,.dday .dl,.preg b,.vnext b,.kv .v,.vrow .when b,.gtable input.spent{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:0}
+.num,.kpi .v,.d b,.dl,.dday .dl,.vnext b,.kv .v,.vrow .when b,.gtable input.spent{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:0}
 .kpi .v{font-weight:500}
 .kpi[aria-pressed="true"]{box-shadow:none;border-color:var(--pri);background:var(--pri-soft)}
 .kpi:hover{background:var(--hover)}
@@ -132,14 +132,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);bac
 
 /* 분류 태그·배지: 외곽선 */
 .cat,.tag,.badge{font-family:var(--mono);font-weight:500;letter-spacing:0;background:#fff!important;border:1.2px solid currentColor;border-radius:999px}
-.cat.c-지원금,.k-계약{color:var(--pri)}
-.cat.c-검진,.cat.c-접종,.k-진료,.badge.red{color:var(--red)}
-.cat.c-행정,.k-행정{color:var(--brn)}
-.cat.c-준비,.badge.amber{color:var(--amber)}
-.cat.c-집,.cat.c-일,.k-기타,.badge.gray{color:var(--muted)}
+.k-계약{color:var(--pri)}
+.k-진료,.badge.red{color:var(--red)}
+.k-행정{color:var(--brn)}
+.badge.amber{color:var(--amber)}
+.k-기타,.badge.gray{color:var(--muted)}
 .k-상담{color:var(--violet)}
-.m-새것{color:var(--red)} .m-중고{color:var(--brn)} .m-대여,.m-받기{color:var(--pri)} .m-보류{color:var(--muted)}
-.m-새것,.m-중고,.m-대여,.m-받기,.m-보류{background:#fff!important;border:1.2px solid currentColor}
 
 /* 진행 막대: 올리브 테두리 트랙 + 핑크 채움 */
 .bar,.track,.mini{background:#fff;border:1.2px solid var(--brn);border-radius:0;height:10px}
@@ -193,7 +191,7 @@ h1{font-weight:700}
 .tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--brn)}
 .morelink{color:var(--brn)}.morelink:hover{color:var(--lav-ink)}
 .vrow.next{background:var(--lime-soft)}
-.vrow.next .when b,.preg b em,.vnext b,.kv .v,.step .when,.intro b{color:var(--lav-ink)}
+.vrow.next .when b,.vnext b,.kv .v,.step .when,.intro b{color:var(--lav-ink)}
 .tip{background:var(--lime-soft);border-color:var(--brn)}
 .dot{background:var(--lav);color:var(--ink)}
 .item[aria-current="true"]{background:var(--pri-soft);border-left-color:var(--lav-ink)}
@@ -390,7 +388,7 @@ function weekPop(btn){
     ${r ? `<button type="button" class="wkrec" data-open="${esc(r.id)}"><span>${esc(r.title||"제목 없음")}</span><i>${r.id===openId?"지금 보는 기록":"기록 열기 →"}</i></button>` : ""}
     ${facts ? `<p class="wksub">이때 지표</p><ul class="wkfacts">${facts}</ul>` : ""}
     ${todos.length ? `<p class="wksub">이때 할 일 · 들은 지시</p><ul class="wktodo">${todos.slice(0,6).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-    ${others.length ? `<p class="wksub">다른 주차</p><ul class="wkother">${others.slice().reverse().map(p => `<li><button type="button" data-open="${esc(p.id)}"><span class="md">${esc(p.s)}</span><span class="mtit">${esc(p.title)}</span><span class="md">${esc(md(p.date))}</span></button></li>`).join("")}</ul>` : ""}
+    ${others.length ? `<p class="wksub">다른 시점</p><ul class="wkother">${others.slice().reverse().map(p => `<li><button type="button" data-open="${esc(p.id)}"><span class="md">${esc(p.s)}</span><span class="mtit">${esc(p.title)}</span><span class="md">${esc(md(p.date))}</span></button></li>`).join("")}</ul>` : ""}
     <i class="mcaret"></i>`;
   pop.addEventListener("click", e => {
     if (e.target.closest(".mx")){ closePop(); return; }
