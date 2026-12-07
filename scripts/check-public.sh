@@ -65,7 +65,7 @@ else
 fi
 
 # 커밋 작성자 이메일
-authors=$(git log --format='%ae%n%ce' "$BASE"..HEAD 2>/dev/null | sort -u | grep -vE '(noreply@anthropic\.com|users\.noreply\.github\.com)$' || true)
+authors=$(git log --format='%ae%n%ce' "$BASE"..HEAD 2>/dev/null | sort -u | grep -vE '(noreply@anthropic\.com|noreply@github\.com|users\.noreply\.github\.com)$' || true)
 if [ -n "$authors" ]; then say "✗ 커밋 작성자 이메일이 공개돼요:"; printf '    %s\n' $authors; fail=1; fi
 
 if [ $fail -eq 0 ]; then say "✓ 공개해도 되는지 검사 통과"; else say "→ 위 항목을 지우거나 지어낸 값으로 바꾼 뒤 다시 검사하세요."; fi
