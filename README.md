@@ -26,6 +26,12 @@
 
 `design/theme.css`와 `template/records.html`의 `/* THEME` 블록을 같이 바꿔요. 각 프로젝트 페이지는 다음에 다시 게시할 때 반영돼요.
 
+## 공개 배포 전 검사
+
+- `scripts/check-public.sh`: 이메일, 전화번호, 주민번호, 계좌, API 키, 비공개 링크, 상세 주소 형태를 찾아요. `DENYLIST_FILE=저장소 밖 파일`을 주면 개인 금지어도 검사해요.
+- `.claude/agents/public-guard.md`: Claude가 푸시 전에 실행하는 검토 에이전트예요. 스크립트를 돌리고 바뀐 내용을 직접 읽어 `PASS`/`BLOCK`을 판정해요.
+- `.github/workflows/check-public.yml`: PR과 main 푸시마다 스크립트를 자동으로 돌려요.
+
 ## 라이선스
 
 - 글꼴: IBM Plex Mono, Pretendard — SIL Open Font License 1.1 (`design/fonts/LICENSE-*`)
